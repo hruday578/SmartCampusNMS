@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'snmp'
+    # ask the snmp_exporter to perform an if_mib walk using the public_v2 auth
+    metrics_path: /snmp
+    params:
+      module: [if_mib]
+      auth: [public_v2]
+    static_configs:
+      # SNMP target: host IP and port where the SNMP agent is listening (we used 1161)
+      - targets: ['172.31.43.64:1161']
+    relabel_configs:
+      # pass the target (IP:port) into the exporter as the 'target' param
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      # send the actual HTTP scrape to the snmp_exporter address (exporter host:port)
+      - target_label: __address__
+        replacement: '172.31.43.64:9116'
